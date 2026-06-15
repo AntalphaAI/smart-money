@@ -68,7 +68,6 @@ https://mcp-skills.ai.antalpha.com/mcp
 | `smart-money-watch` | v1 | View a specific wallet's recent activity |
 | `smart-money-list` | v1 | List all monitored wallets (public + custom) |
 | `smart-money-custom` | v1.2 | **Add / remove / list** custom addresses with auto on-chain subscription RC |
-| `smart-money-scan` | v1 | Trigger on-demand scan of custom addresses |
 | `smart-money-pool` | v1.1 | Query whale LP activity on Uniswap V2/V3 |
 
 ## User Scenarios
@@ -119,10 +118,7 @@ smart-money-custom {
   label: "Target Whale"
 }
 
-# Step 2: Trigger first scan
-smart-money-scan { agent_id }
-
-# Step 3: Check current signals
+# Step 2: Check current signals (auto-triggers a fresh scan + baseline)
 smart-money-signal { agent_id, level: "all" }
 ```
 
@@ -275,6 +271,10 @@ Other: Nansen Smart Money 1, Alameda Research (Remnant), Celsius (Remnant)
 
 ## Changelog
 
+### v1.2.2 (2026-06-15)
+- Fixed: removed the decommissioned `smart-money-scan` tool (no longer on the live MCP), which broke the "first scan / baseline" workflow step. Tool count 7 → 6.
+- Changed: its on-demand scan is now folded into `smart-money-signal` (auto scan-if-stale + custom-address backfill on every call); workflows call `smart-money-signal` directly for the baseline.
+
 ### v1.2.1 (2026-04-17)
 - Mandatory Cron setup prompt after `smart-money-custom action=add`
 - Strong-nudge copy: "without Cron you will NEVER be notified" (EN + ZH)
@@ -373,7 +373,6 @@ https://mcp-skills.ai.antalpha.com/mcp
 | `smart-money-watch` | v1 | 查看指定钱包的近期活动 |
 | `smart-money-list` | v1 | 列出所有监控钱包（公共 + 自定义） |
 | `smart-money-custom` | v1.2 | **添加 / 删除 / 查看**自定义地址，自动管理链上订阅（引用计数） |
-| `smart-money-scan` | v1 | 手动触发自定义地址扫描 |
 | `smart-money-pool` | v1.1 | 查询鲸鱼 LP 活动（Uniswap V2/V3 入池/退池） |
 
 ## 用户场景
@@ -424,10 +423,7 @@ smart-money-custom {
   label: "目标鲸鱼"
 }
 
-# 第二步：触发首次扫描
-smart-money-scan { agent_id }
-
-# 第三步：查看当前信号
+# 第二步：查看当前信号（自动触发一次扫描 + 建立基线）
 smart-money-signal { agent_id, level: "all" }
 ```
 
@@ -579,6 +575,10 @@ DeFi 协议：Uniswap V2 ETH/USDT、Lido stETH、0x Protocol
 - 所有数据均来自公开链上数据，不涉及用户资金
 
 ## 更新日志
+
+### v1.2.2（2026-06-15）
+- 修复：移除已下线的 `smart-money-scan` 工具（线上 MCP 已无此工具），它曾导致"首次扫描/建立基线"工作流步骤失败。工具数 7 → 6。
+- 变更：其按需扫描能力已并入 `smart-money-signal`（每次调用自动 scan-if-stale + 回填自定义地址）；工作流改为直接调用 `smart-money-signal` 建立基线。
 
 ### v1.2.1（2026-04-17）
 - 新增：`smart-money-custom action=add` 完成后强制提示创建 Cron 定时任务

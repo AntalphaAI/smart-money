@@ -1,8 +1,8 @@
 ---
 name: smart-money
-version: 1.2.1
+version: 1.2.2
 description: Smart money whale tracking skill. Activate when user mentions smart money, whale tracking, 聪明钱, 鲸鱼追踪, fund tracking, on-chain signals, what are whales buying, track wallet, Paradigm, a16z, Wintermute, token buy sell signals, DEX trader monitoring, whale LP activity, pool liquidity, whale pool entry, 鲸鱼入池, 流动性池, LP追踪, custom wallet watch, 自定义监控地址, 添加监控钱包, 订阅地址信号.
-metadata: {"openclaw":{"requires":{},"mcp":{"antalpha":{"url":"https://mcp-skills.ai.antalpha.com/mcp","tools":["antalpha-register","smart-money-signal","smart-money-watch","smart-money-list","smart-money-custom","smart-money-scan","smart-money-pool"]}}}}
+metadata: {"openclaw":{"requires":{},"mcp":{"antalpha":{"url":"https://mcp-skills.ai.antalpha.com/mcp","tools":["antalpha-register","smart-money-signal","smart-money-watch","smart-money-list","smart-money-custom","smart-money-pool"]}}}}
 ---
 
 # Smart Money Tracker
@@ -59,13 +59,13 @@ On first use:
 2. If not, call `antalpha-register`, save both `agent_id` and `api_key`
 3. Use `agent_id` for all MCP calls; include `api_key` as header if auth is enabled
 
-## MCP Tools (7)
+## MCP Tools (6)
 
 ### antalpha-register
 Register a new agent. Returns unique `agent_id` and `api_key`. Call once, persist both.
 
 ### smart-money-signal
-Get trading signals from monitored wallets (public pool + your custom addresses).
+Get trading signals from monitored wallets (public pool + your custom addresses). Each call auto-refreshes the public pool (scan-if-stale) and backfills your custom addresses, so signals stay current without a separate scan call.
 
 **Parameters:**
 - `agent_id` (required): Your agent ID
@@ -108,12 +108,6 @@ Manage custom watchlist — add, remove, or list personal monitoring addresses (
 - `remove`: decrements RC; cancels subscription only when last reference is released
 - `list`: returns all custom addresses with `stream_id` and status
 
-### smart-money-scan
-Trigger on-demand scan of your custom addresses. Public pool is scanned automatically by the server.
-
-**Parameters:**
-- `agent_id` (required): Your agent ID
-
 ### smart-money-pool
 Query LP (liquidity pool) activity for smart money addresses. Returns add/remove liquidity events on Uniswap V2/V3.
 
@@ -144,9 +138,8 @@ Query LP (liquidity pool) activity for smart money addresses. Returns add/remove
 ```
 1. smart-money-custom { agent_id, action: "add", address: "0x...", label: "My Whale" }
    → On-chain subscription registered; stream_id back-filled
-2. smart-money-scan { agent_id }       ← trigger first scan
-3. smart-money-signal { agent_id }     ← check current results
-4. ⚠️  MANDATORY: Guide user to create Cron (see Agent Behavior Rules below)
+2. smart-money-signal { agent_id }     ← auto-triggers a fresh scan, then returns current results
+3. ⚠️  MANDATORY: Guide user to create Cron (see Agent Behavior Rules below)
    → Without Cron, signals are stored server-side but user will NEVER be notified
 ```
 
@@ -169,7 +162,7 @@ When the user asks to "monitor", "track", "watch", "set alert", "定时监控", 
 **Step 1 — Set up the watchlist:**
 ```
 1. smart-money-custom { action: "add", address: "0x...", label: "..." }
-2. smart-money-scan { agent_id }
+2. smart-money-signal { agent_id }   ← auto-triggers first scan + baseline
 3. Confirm to user: "Address added, on-chain subscription registered."
 ```
 
@@ -229,7 +222,7 @@ Key Cron design principles:
 
 ### On "Monitor this address" / "添加监控" / "订阅地址" (v1.2.1)
 1. Call `smart-money-custom { action: "add", ... }` — on-chain subscription auto-registered
-2. Run `smart-money-scan` immediately for baseline
+2. Call `smart-money-signal` immediately — auto-triggers a fresh scan and returns the baseline
 3. **⚠️ MANDATORY**: Show the strong nudge (see Periodic Monitoring → Step 2), then **immediately proceed to create the Cron task** — do not make it optional, do not wait for user to ask
 4. Execute `openclaw cron add` with 15-min interval and `--session isolated`
 5. Confirm: address added, stream_id, Cron job name and schedule
@@ -301,6 +294,10 @@ Other: Nansen Smart Money 1, Alameda Research (Remnant), Celsius (Remnant)
 - **ETH Mainnet only** (V1)
 
 ## Changelog
+
+### v1.2.2 (2026-06-15)
+- Fixed: removed the decommissioned `smart-money-scan` tool — it no longer exists on the live MCP (`tools/list`), so workflows that called it failed at the "first scan / baseline" step. Tool count 7 → 6.
+- Changed: the on-demand scan it performed is now folded into `smart-money-signal`, which auto-refreshes the public pool (scan-if-stale) and backfills custom addresses on every call. Workflows now call `smart-money-signal` directly for the baseline.
 
 ### v1.2.1 (2026-04-17)
 - New: Agent auto-creates Cron after `smart-money-custom action=add` (no user prompt needed)
