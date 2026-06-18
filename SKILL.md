@@ -1,6 +1,6 @@
 ---
 name: smart-money
-version: 1.2.2
+version: 1.2.3
 description: Smart money whale tracking skill. Activate when user mentions smart money, whale tracking, 聪明钱, 鲸鱼追踪, fund tracking, on-chain signals, what are whales buying, track wallet, Paradigm, a16z, Wintermute, token buy sell signals, DEX trader monitoring, whale LP activity, pool liquidity, whale pool entry, 鲸鱼入池, 流动性池, LP追踪, custom wallet watch, 自定义监控地址, 添加监控钱包, 订阅地址信号.
 metadata: {"openclaw":{"requires":{},"mcp":{"antalpha":{"url":"https://mcp-skills.ai.antalpha.com/mcp","tools":["antalpha-register","smart-money-signal","smart-money-watch","smart-money-list","smart-money-custom","smart-money-pool"]}}}}
 ---
@@ -69,7 +69,7 @@ Get trading signals from monitored wallets (public pool + your custom addresses)
 
 **Parameters:**
 - `agent_id` (required): Your agent ID
-- `level` (optional): `high` / `medium` / `low` / `all` (default: `all`)
+- `level` (optional): `high` / `medium` / `low` / `info` / `all` (default: `all`; `all` excludes silent `info` events)
 - `limit` (optional): 1-100 (default: 20)
 - `since` (optional): ISO 8601 timestamp
 
@@ -81,12 +81,13 @@ Get trading signals from monitored wallets (public pool + your custom addresses)
 **Signal Types:** `BUY` / `SELL` / `TRANSFER` / `POOL_IN` / `POOL_OUT`
 
 ### smart-money-watch
-View a specific wallet's recent trading activity.
+View a specific wallet's recent trading activity. Works for **any** address: monitored wallets (public pool / your custom list) return persisted, baselined signals; un-monitored addresses fall back to a read-only on-chain snapshot (first-position / accumulation meta unavailable without a baseline).
 
 **Parameters:**
 - `agent_id` (required): Your agent ID
-- `address` (required): Ethereum address (must be in public pool or your custom list)
+- `address` (required): Ethereum address (`0x...`)
 - `limit` (optional): 1-50 (default: 10)
+- `chain_id` (optional): chain for the snapshot path when the address is not monitored (default: ETH mainnet)
 
 ### smart-money-list
 List all monitored wallets (public + custom, labeled).
@@ -294,6 +295,11 @@ Other: Nansen Smart Money 1, Alameda Research (Remnant), Celsius (Remnant)
 - **ETH Mainnet only** (V1)
 
 ## Changelog
+
+### v1.2.3 (2026-06-18)
+- Aligned with live MCP (`origin/main`): confirmed the 5-tool surface (`smart-money-signal`, `smart-money-watch`, `smart-money-list`, `smart-money-custom`, `smart-money-pool`) plus `antalpha-register`; `smart-money-scan` stays removed (its on-demand private-wallet scan is auto-backfilled when `smart-money-signal` triggers a stale public scan).
+- Changed: `smart-money-signal` `level` now documents the `info` tier (`high`/`medium`/`low`/`info`/`all`); `all` still excludes silent `info` events.
+- Changed: `smart-money-watch` now works for **any** address — un-monitored addresses return a read-only on-chain snapshot (no baseline → first-position/accumulation meta suppressed); added optional `chain_id` param.
 
 ### v1.2.2 (2026-06-15)
 - Fixed: removed the decommissioned `smart-money-scan` tool — it no longer exists on the live MCP (`tools/list`), so workflows that called it failed at the "first scan / baseline" step. Tool count 7 → 6.
